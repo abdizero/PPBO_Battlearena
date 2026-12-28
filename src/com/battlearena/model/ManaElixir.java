@@ -1,14 +1,19 @@
 package com.battlearena.model;
 
+import com.battlearena.capability.SpellCaster;
+
 /**
- * Item pemulih Mana khusus untuk target yang mengimplementasikan SpellCaster.
+ * Item habis pakai untuk memulihkan Mana khusus karakter bertipe SpellCaster.
  */
 public class ManaElixir extends BattleItem {
 
     private final int manaRestoreAmount;
 
-    public ManaElixir(String itemId, String itemName, int quantity, int manaRestoreAmount) {
-        super(itemId, itemName, quantity);
+    public ManaElixir(String itemId, String itemName, int manaRestoreAmount) {
+        super(itemId, itemName);
+        if (manaRestoreAmount <= 0) {
+            throw new IllegalArgumentException("manaRestoreAmount wajib bernilai > 0.");
+        }
         this.manaRestoreAmount = manaRestoreAmount;
     }
 
@@ -18,7 +23,16 @@ public class ManaElixir extends BattleItem {
 
     @Override
     public void applyEffect(BattleCharacter target) {
-        // TODO: Validasi target instanceof SpellCaster, panggil restoreMana(manaRestoreAmount), lalu consumeOne()
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
+        if (target == null) {
+            throw new IllegalArgumentException("Target item tidak boleh null.");
+        }
+        if (!target.isAlive()) {
+            throw new IllegalStateException("ManaElixir tidak dapat digunakan pada karakter yang sudah gugur.");
+        }
+        if (!(target instanceof SpellCaster)) {
+            throw new IllegalStateException(
+                    "ManaElixir ditolak: " + target.getName() + " bukan SpellCaster.");
+        }
+        ((SpellCaster) target).restoreMana(manaRestoreAmount);
     }
 }

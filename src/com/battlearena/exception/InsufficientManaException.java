@@ -1,8 +1,8 @@
 package com.battlearena.exception;
 
 /**
- * Dilempar saat karakter bertipe SpellCaster mencoba menggunakan sihir
- * namun jumlah mana saat ini tidak mencukupi.
+ * Checked exception yang dilempar saat karakter SpellCaster mencoba merapal mantra
+ * namun currentMana lebih kecil daripada biaya mana mantra.
  */
 public class InsufficientManaException extends Exception {
 

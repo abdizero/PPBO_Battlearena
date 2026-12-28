@@ -6,16 +6,16 @@ import com.battlearena.model.BattleCharacter;
 
 /**
  * Kontrak perilaku (can-do) khusus untuk karakter yang memiliki sistem mana
- * dan mampu melancarkan serangan sihir.
+ * dan dapat merapal mantra (diimplementasikan oleh Mage).
  */
 public interface SpellCaster {
-
-    void castSpell(String spellName, BattleCharacter target)
-            throws InsufficientManaException, SkillOnCooldownException;
 
     int getCurrentMana();
 
     int getMaxMana();
 
     void restoreMana(int amount);
+
+    void castSpell(BattleCharacter target)
+            throws InsufficientManaException, SkillOnCooldownException;
 }

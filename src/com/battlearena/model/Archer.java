@@ -1,70 +1,70 @@
 package com.battlearena.model;
 
-import com.battlearena.capability.StatusEffectable;
 import com.battlearena.exception.SkillOnCooldownException;
+import java.util.Random;
 
 /**
- * Subclass pemanah jarak jauh berbasis critical rate.
- * Sengaja TIDAK mengimplementasikan SpellCaster.
+ * Subclass pemanah jarak jauh dengan mekanisme peluang serangan kritis (criticalChance).
+ * Tidak mengimplementasikan SpellCaster agar bebas dari refused bequest.
  */
-public class Archer extends BattleCharacter implements StatusEffectable {
+public class Archer extends BattleCharacter {
 
-    private double criticalRate; // Rentang valid: 0.0 - 1.0
-    private int hiddenCritCounter; // Enkapsulasi ketat: state RNG internal tidak diekspos lewat getter
-    private String activeStatus;
-    private int statusDuration;
+    private double criticalChance; // Rentang valid: 0.0 hingga 1.0
+    private final Random random;
+    private boolean lastAttackCritical;
 
-    public Archer(String characterId, String name, int maxHp, int attackPower, int defense, double criticalRate) {
-        super(characterId, name, maxHp, attackPower, defense);
-        this.criticalRate = criticalRate;
-        this.hiddenCritCounter = 0;
-        this.activeStatus = "NONE";
-        this.statusDuration = 0;
+    public Archer(String characterId, String name, int maxHp, int baseAttack, double criticalChance) {
+        super(characterId, name, maxHp, baseAttack);
+        setCriticalChance(criticalChance);
+        this.random = new Random();
+        this.lastAttackCritical = false;
     }
 
-    public double getCriticalRate() {
-        return criticalRate;
+    public double getCriticalChance() {
+        return criticalChance;
     }
 
-    public void setCriticalRate(double criticalRate) {
-        // TODO: Validasi rentang 0.0 - 1.0 di Praktikum
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
+    public void setCriticalChance(double criticalChance) {
+        if (criticalChance < 0.0 || criticalChance > 1.0) {
+            throw new IllegalArgumentException("criticalChance wajib berada pada rentang 0.0 hingga 1.0.");
+        }
+        this.criticalChance = criticalChance;
+    }
+
+    public boolean wasLastAttackCritical() {
+        return lastAttackCritical;
     }
 
     @Override
-    public void performBasicAttack(BattleCharacter target) {
-        // TODO: Implementasi panahan fisik dengan peluang critical hit (update hiddenCritCounter)
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
+    public void basicAttack(BattleCharacter target) {
+        if (target == null || !target.isAlive()) {
+            throw new IllegalStateException("Target tidak valid atau sudah gugur.");
+        }
+        lastAttackCritical = random.nextDouble() < criticalChance;
+        int damage = lastAttackCritical ? getBaseAttack() * 2 : getBaseAttack();
+        target.takeDamage(damage);
     }
 
     @Override
-    public void performSpecialSkill(BattleCharacter target) throws SkillOnCooldownException {
-        // TODO: Implementasi Piercing Arrow; lempar SkillOnCooldownException jika cooldown > 0
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
+    public void specialSkill(BattleCharacter target) throws SkillOnCooldownException {
+        if (target == null || !target.isAlive()) {
+            throw new IllegalStateException("Target tidak valid atau sudah gugur.");
+        }
+        if (getCurrentCooldown() > 0) {
+            throw new SkillOnCooldownException(
+                    getName() + " tidak dapat menggunakan Poison Arrow (sisa cooldown: "
+                    + getCurrentCooldown() + " giliran).");
+        }
+        lastAttackCritical = random.nextDouble() < criticalChance;
+        double multiplier = lastAttackCritical ? 2.2 : 1.6;
+        int skillDamage = (int) Math.round(getBaseAttack() * multiplier);
+        target.takeDamage(skillDamage);
+        target.applyStatusEffect("POISON", 2);
+        setCooldown(2);
     }
 
     @Override
     public String getStatusSummary() {
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
-    }
-
-    @Override
-    public void applyStatus(String statusName, int durationTurns) {
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
-    }
-
-    @Override
-    public void processTurnEffect() {
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
-    }
-
-    @Override
-    public void clearStatus() {
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
-    }
-
-    @Override
-    public String getActiveStatus() {
-        return activeStatus;
+        return super.getStatusSummary() + String.format(" | Crit: %.0f%%", criticalChance * 100);
     }
 }

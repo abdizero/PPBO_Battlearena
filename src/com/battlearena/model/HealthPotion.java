@@ -1,14 +1,17 @@
 package com.battlearena.model;
 
 /**
- * Item pemulih HP untuk semua turunan BattleCharacter.
+ * Item habis pakai untuk memulihkan HP seluruh turunan BattleCharacter.
  */
 public class HealthPotion extends BattleItem {
 
     private final int healAmount;
 
-    public HealthPotion(String itemId, String itemName, int quantity, int healAmount) {
-        super(itemId, itemName, quantity);
+    public HealthPotion(String itemId, String itemName, int healAmount) {
+        super(itemId, itemName);
+        if (healAmount <= 0) {
+            throw new IllegalArgumentException("healAmount wajib bernilai > 0.");
+        }
         this.healAmount = healAmount;
     }
 
@@ -18,7 +21,12 @@ public class HealthPotion extends BattleItem {
 
     @Override
     public void applyEffect(BattleCharacter target) {
-        // TODO: Validasi stok > 0 dan target hidup, panggil target.heal(healAmount) dan consumeOne()
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
+        if (target == null) {
+            throw new IllegalArgumentException("Target item tidak boleh null.");
+        }
+        if (!target.isAlive()) {
+            throw new IllegalStateException("HealthPotion tidak dapat digunakan pada karakter yang sudah gugur.");
+        }
+        target.heal(healAmount);
     }
 }

@@ -1,79 +1,72 @@
 package com.battlearena.model;
 
-import com.battlearena.capability.StatusEffectable;
 import com.battlearena.exception.SkillOnCooldownException;
 
 /**
- * Subclass petarung fisik jarak dekat dengan mekanik armor bonus.
- * Sengaja TIDAK mengimplementasikan SpellCaster agar bebas dari pewarisan paksaan.
+ * Subclass prajurit jarak dekat dengan ketahanan armor (armorRating 0-100%).
+ * Tidak mengimplementasikan SpellCaster agar bebas dari refused bequest.
  */
-public class Warrior extends BattleCharacter implements StatusEffectable {
+public class Warrior extends BattleCharacter {
 
-    private int armorBonus;
-    private boolean shieldGuardActive;
-    private String activeStatus;
-    private int statusDuration;
+    private int armorRating; // Rentang valid: 0 hingga 100 (%)
 
-    public Warrior(String characterId, String name, int maxHp, int attackPower, int defense, int armorBonus) {
-        super(characterId, name, maxHp, attackPower, defense);
-        this.armorBonus = armorBonus;
-        this.shieldGuardActive = false;
-        this.activeStatus = "NONE";
-        this.statusDuration = 0;
+    public Warrior(String characterId, String name, int maxHp, int baseAttack, int armorRating) {
+        super(characterId, name, maxHp, baseAttack);
+        setArmorRating(armorRating);
     }
 
-    public int getArmorBonus() {
-        return armorBonus;
+    public int getArmorRating() {
+        return armorRating;
     }
 
-    public void setArmorBonus(int armorBonus) {
-        // TODO: Validasi armorBonus >= 0 di Praktikum
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
-    }
-
-    public boolean isShieldGuardActive() {
-        return shieldGuardActive;
-    }
-
-    public void activateShieldGuard() {
-        // TODO: Aktifkan mode bertahan sementara untuk mengurangi damage masuk
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
+    public void setArmorRating(int armorRating) {
+        if (armorRating < 0 || armorRating > 100) {
+            throw new IllegalArgumentException("armorRating wajib berada dalam rentang 0 hingga 100.");
+        }
+        this.armorRating = armorRating;
     }
 
     @Override
-    public void performBasicAttack(BattleCharacter target) {
-        // TODO: Implementasi serangan pedang fisik ke target
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
+    public void takeDamage(int rawDamage) {
+        if (rawDamage < 0) {
+            throw new IllegalArgumentException("Damage tidak boleh bernilai negatif.");
+        }
+        if (rawDamage == 0) {
+            return;
+        }
+        int mitigatedDamage = (int) Math.round(rawDamage * (100 - armorRating) / 100.0);
+        if (mitigatedDamage < 1) {
+            mitigatedDamage = 1;
+        }
+        super.takeDamage(mitigatedDamage);
     }
 
     @Override
-    public void performSpecialSkill(BattleCharacter target) throws SkillOnCooldownException {
-        // TODO: Implementasi Shield Bash; lempar SkillOnCooldownException jika cooldown > 0
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
+    public void basicAttack(BattleCharacter target) {
+        if (target == null || !target.isAlive()) {
+            throw new IllegalStateException("Target tidak valid atau sudah gugur.");
+        }
+        target.takeDamage(getBaseAttack());
+    }
+
+    @Override
+    public void specialSkill(BattleCharacter target) throws SkillOnCooldownException {
+        if (target == null || !target.isAlive()) {
+            throw new IllegalStateException("Target tidak valid atau sudah gugur.");
+        }
+        if (getCurrentCooldown() > 0) {
+            throw new SkillOnCooldownException(
+                    getName() + " tidak dapat menggunakan Shield Bash (sisa cooldown: "
+                    + getCurrentCooldown() + " giliran).");
+        }
+        int skillDamage = (int) Math.round(getBaseAttack() * 1.5);
+        target.takeDamage(skillDamage);
+        target.applyStatusEffect("STUN", 1);
+        setCooldown(2);
     }
 
     @Override
     public String getStatusSummary() {
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
-    }
-
-    @Override
-    public void applyStatus(String statusName, int durationTurns) {
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
-    }
-
-    @Override
-    public void processTurnEffect() {
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
-    }
-
-    @Override
-    public void clearStatus() {
-        throw new UnsupportedOperationException("TODO: Implementasi di Praktikum");
-    }
-
-    @Override
-    public String getActiveStatus() {
-        return activeStatus;
+        return super.getStatusSummary() + " | Armor: " + armorRating + "%";
     }
 }

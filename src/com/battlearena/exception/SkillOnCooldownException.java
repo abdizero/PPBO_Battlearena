@@ -1,8 +1,8 @@
 package com.battlearena.exception;
 
 /**
- * Dilempar saat karakter mencoba mengeksekusi special skill atau sihir
- * yang masih berada dalam masa tunggu (cooldown).
+ * Checked exception yang dilempar saat karakter mencoba menggunakan special skill
+ * atau mantra ketika currentCooldown masih lebih besar dari 0.
  */
 public class SkillOnCooldownException extends Exception {
 
